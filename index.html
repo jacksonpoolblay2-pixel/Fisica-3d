@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Física Quest 3D — A Jornada pelo Universo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#050b1f;color:#e6edff;font-family:"Trebuchet MS",system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.glass{background:rgba(8,16,44,.74);border:1px solid #2f63ff80;border-radius:12px;backdrop-filter:blur(6px)}
+button{font:inherit;color:#e6edff;background:#16306e;border:1px solid #3b82f6;border-radius:8px;padding:8px 14px;cursor:pointer;transition:.15s}
+button:hover:not(:disabled){background:#2563eb;transform:translateY(-1px)}button:disabled{opacity:.4;cursor:default}
+button.big{background:linear-gradient(90deg,#2563eb,#22d3ee);border:0;font-weight:700;font-size:1.2rem;padding:12px 34px;letter-spacing:.06em}
+.scr{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:5;pointer-events:none;overflow:auto;padding:14px}
+.scr>*{pointer-events:auto}
+h1{font-size:clamp(2rem,7vw,4.2rem);margin:0;letter-spacing:.08em;text-shadow:0 0 28px #22d3ee}
+h2{font-size:clamp(.8rem,2.4vw,1.2rem);margin:0 0 14px;color:#22d3ee;letter-spacing:.3em;font-weight:400}
+#menu button{min-width:230px}
+#setup .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;margin:4px 0;max-width:96vw}
+#setup input{background:#0a1433;color:#fff;border:1px solid #3b82f6;border-radius:6px;padding:7px;width:130px}
+.sw{width:26px;height:26px;border-radius:50%;padding:0;border:2px solid transparent}.sw.on{border-color:#fff}.sw:disabled{opacity:.15}
+button.on{background:#2563eb;border-color:#fff}.rb{font-size:.8rem;padding:5px 9px}
+#hud{display:none}#hud>*{position:fixed;z-index:4}
+#pl{left:10px;top:10px;padding:10px;min-width:190px;font-size:.85rem}
+#pl div{padding:4px 6px;border-left:5px solid;margin:3px 0}#pl .cur{background:#ffffff1f}
+#lg{right:10px;top:10px;width:250px;max-height:38vh;overflow:auto;padding:8px;font-size:.78rem;line-height:1.35}
+#cam{right:10px;bottom:150px;display:flex;flex-direction:column;gap:5px}
+#bar{left:50%;transform:translateX(-50%);bottom:10px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;max-width:96vw}
+#dice{width:54px;height:54px;border:2px solid #22d3ee;border-radius:10px;display:grid;place-items:center;font-size:1.9rem;font-weight:700;box-shadow:0 0 14px #22d3ee80}
+.cd{font-size:.75rem;background:#4c1d95;border-color:#a855f7}
+#modal,#info{position:fixed;inset:0;background:#000000a0;display:none;align-items:center;justify-content:center;z-index:9;padding:12px}
+.box{background:#0b1535;border:1px solid #3b82f6;border-radius:14px;padding:20px;max-width:560px;width:100%;max-height:92vh;overflow:auto;box-shadow:0 0 40px #2563eb80}
+.box button{display:block;width:100%;margin:6px 0;text-align:left}.box h3{margin:6px 0}
+.tag{display:inline-block;padding:3px 10px;border-radius:20px;color:#000;font-weight:700;font-size:.8rem}.exp{color:#fde68a}
+#tip{position:fixed;display:none;z-index:6;padding:8px 10px;font-size:.8rem;pointer-events:none;max-width:210px}
+#toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:8;font-size:clamp(1.4rem,5vw,2.6rem);font-weight:800;text-shadow:0 0 18px currentColor;opacity:0;pointer-events:none;transition:opacity .25s}
+@media(max-width:700px){#lg{display:none}#pl{font-size:.7rem;min-width:140px}#cam{bottom:200px}}
+:root{--f:Orbitron,"Trebuchet MS",sans-serif}
+h1,h2,button,#pl b,#bar>.me b{font-family:var(--f)}
+h1{background:linear-gradient(90deg,#fff,#22d3ee 50%,#a855f7);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 16px #22d3ee99);font-weight:800}
+.glass{clip-path:polygon(0 10px,10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%);border-radius:0}
+#menu button{clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%);border:0;border-radius:0;background:linear-gradient(90deg,#1d4ed8,#0e7490);letter-spacing:.16em;min-width:270px;padding:13px 24px;font-size:.9rem}
+#menu button.big{background:linear-gradient(90deg,#7c3aed,#22d3ee);font-size:1.25rem;box-shadow:0 0 30px #22d3ee}
+#menu button:hover{filter:brightness(1.3);letter-spacing:.22em}
+#rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:10px;width:min(1000px,96vw)}
+.pcard{display:flex;border:1px solid var(--c);box-shadow:0 0 18px var(--c);min-height:176px}
+.pv{width:150px;flex:none}.pinfo{flex:1;padding:10px;background:rgba(8,16,44,.85);display:flex;flex-direction:column;gap:7px}
+.pinfo small{color:#9fb4ff}.pcard .rb{width:auto;display:inline-block;margin:2px}
+.box.wide{max-width:900px}.box.wide button{text-align:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin:10px 0}
+.st{display:flex;gap:10px;padding:10px;border-left:4px solid var(--c);background:linear-gradient(90deg,#ffffff12,transparent)}
+.st i{font:800 1.5rem var(--f);color:var(--c);font-style:normal}.st p{margin:3px 0 0;font-size:.82rem;color:#c7d4ff}
+.hx{display:inline-block;width:22px;height:20px;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);vertical-align:middle;margin-right:5px}
+.leg{display:flex;flex-wrap:wrap;gap:10px;font-size:.8rem;margin:6px 0}
+.num{text-align:center;padding:12px;border:1px solid var(--c);background:#ffffff0d}.num b{display:block;font:800 2.2rem var(--f);color:var(--c)}
+.chip{display:inline-block;padding:4px 10px;margin:3px;border:1px solid #3b82f6;font-size:.78rem;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+#bar{left:10px;right:10px;transform:none;display:grid;grid-template-columns:1fr auto 1fr;gap:14px;justify-content:stretch}
+.me{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.mid{display:flex;flex-direction:column;align-items:center;gap:6px}
+.sabs{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;align-items:stretch}
+.card{width:92px;height:128px;padding:7px;margin:0;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;background:linear-gradient(160deg,#101a3a,#05081a);border:2px solid var(--c);color:var(--c);clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px);box-shadow:inset 0 0 18px #0008}
+.card svg{width:40px;height:40px;filter:drop-shadow(0 0 6px var(--c))}.card b{font-size:.58rem;line-height:1.1;color:#fff}.card small{font-size:.58rem;color:#b6c4f5;line-height:1.1}
+.card:hover:not(:disabled){transform:translateY(-8px) scale(1.06);background:linear-gradient(160deg,#1c2a5c,#05081a)}.card.new{animation:cin .9s}
+@keyframes cin{0%{transform:translateY(-120px) scale(1.8) rotate(-12deg);opacity:0}60%{transform:scale(1.1)}100%{transform:none;opacity:1}}
+.sabc{display:flex;flex-direction:column;gap:2px;width:108px;padding:7px;text-align:center;font-size:.72rem;background:#3a1020;border-color:#ef4444;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}.sabc small{font-size:.62rem;color:#fca5a5}
+#dice{width:62px;height:62px;font-family:var(--f)}#dice.rolling{animation:dsp .7s}@keyframes dsp{to{transform:rotate(720deg) scale(1.2)}}
+#bRoll{box-shadow:0 0 22px #22d3ee}#cam{bottom:210px}
+#fl{position:fixed;inset:0;z-index:7;pointer-events:none;opacity:0;transition:opacity .5s}
+@media(max-width:800px){#bar{grid-template-columns:1fr;max-height:46vh;overflow:auto}.sabs{justify-content:flex-start}.pv{width:110px}}
+</style><link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;800&display=swap" rel="stylesheet"></head><body>
+<canvas id="c"></canvas>
+<div id="menu" class="scr"><h1>FÍSICA QUEST 3D</h1><h2>A JORNADA PELO UNIVERSO</h2>
+<button class="big" id="bPlay">JOGAR</button><button id="bHow">COMO JOGAR</button><button id="bAbout">SOBRE O JOGO</button></div>
+<div id="setup" class="scr"><h2 style="margin:0">HANGAR — MONTE A TRIPULAÇÃO</h2><div id="cnt"></div><div id="rows"></div>
+<div><button id="bBack">Voltar</button> <button class="big" id="bGo">DECOLAR</button></div></div>
+<div id="hud"><div id="pl" class="glass"></div><div id="lg" class="glass"></div>
+<div id="cam"><button id="cOv">Visão geral</button><button id="cFo">Seguir</button><button id="cIn">＋</button><button id="cOu">−</button><button id="cMe">Menu</button></div>
+<div id="bar" class="glass"></div></div>
+<div id="modal"></div><div id="info"><div class="box" id="infob"></div></div><div id="tip" class="glass"></div><div id="toast"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+/* ---------- DADOS ---------- */
+const T="SBBYGBPBRYBBGRBYBPGBRBYBPRBGYF";
+const TI={S:['Base de Lançamento','Ponto de partida.',0x22d3ee],B:['Desafio de Física','Acerte: +100. Erre: −25 e recua 1.',0x3b82f6],Y:['Experimento','Acerte: +120 e ganhe uma Carta Cósmica.',0xfacc15],G:['Impulso Cósmico','Avança 2 casas e +60 pontos.',0x34d399],R:['Falha Física','Casa ímpar: recua 2. Casa par: perde a rodada.',0xef4444],P:['Desafio Especial','Acerte: +180. Erre: −50 e recua 1.',0xa855f7],F:['Estação Final','Chegue aqui para vencer!',0xfff3a0]};
+const COLORS=['#3b82f6','#22d3ee','#a855f7','#facc15','#34d399','#f87171','#fb923c','#f472b6'];
+const ROB=[['Voador','flutua e avança em arco'],['Andante','caminha com pernas e braços'],['Rover','anda sobre rodas'],['Teleporte','some e reaparece em portais']];
+const CARDS=[{n:'Escudo Gravitacional',d:'Bloqueia a próxima falha ou sabotagem'},{n:'Propulsão Extra',d:'+2 casas e +70 pts'},{n:'Supercarga Quântica',d:'+140 pts'},{n:'Salto de Dobra',d:'+3 casas e +90 pts'}];
+const SAB=[[150,'Recuo Leve','volta 1 casa'],[200,'Pane Temporária','perde 1 rodada'],[300,'Recuo Pesado','volta 3 casas']];
+const QS=[
+["Um carro a 72 km/h (20 m/s), em MRU, percorre quantos metros em 10 s?",["72 m","200 m","720 m","20 m"],1,"d = v·t = 20 × 10 = 200 m."],
+["Um corpo vai do repouso a 20 m/s em 5 s. Qual a aceleração média?",["2 m/s²","4 m/s²","5 m/s²","100 m/s²"],1,"a = Δv/Δt = 20/5 = 4 m/s²."],
+["Pela 1ª Lei de Newton, um corpo com força resultante nula:",["para sempre","acelera","mantém repouso ou MRU","cai"],2,"Inércia: sem força resultante, a velocidade não muda."],
+["Que força resultante age em um corpo de 2 kg com aceleração de 3 m/s²?",["1,5 N","5 N","6 N","9 N"],2,"F = m·a = 2 × 3 = 6 N."],
+["Qual o valor aproximado de g na superfície da Terra?",["1,6 m/s²","9,8 m/s²","98 m/s²","0,98 m/s²"],1,"g ≈ 9,8 m/s² (a Lua tem ≈ 1,6)."],
+["Qual a energia cinética de um corpo de 2 kg a 3 m/s?",["6 J","9 J","12 J","18 J"],1,"Ec = m·v²/2 = 2·9/2 = 9 J."],
+["Qual a energia potencial de 5 kg a 10 m de altura (g = 10 m/s²)?",["50 J","150 J","500 J","1000 J"],2,"Ep = m·g·h = 5·10·10 = 500 J."],
+["Um trem percorre 150 km em 2 h. Qual a velocidade média?",["50 km/h","75 km/h","150 km/h","300 km/h"],1,"vm = Δs/Δt = 150/2 = 75 km/h."],
+["Sobre ação e reação (3ª Lei de Newton), as forças:",["se anulam","atuam no mesmo corpo","têm mesmo módulo e sentidos opostos, em corpos diferentes","são sempre diferentes"],2,"Elas não se anulam porque atuam em corpos distintos."],
+["Do repouso, com a = 2 m/s² (MRUV), qual a distância em 3 s?",["6 m","9 m","12 m","18 m"],1,"d = a·t²/2 = 2·9/2 = 9 m."],
+["Na queda livre sem atrito, a energia potencial vira:",["térmica","cinética","química","nuclear"],1,"A energia mecânica total se conserva: Ep → Ec."],
+["Se a distância entre dois corpos dobra, a força gravitacional entre eles:",["dobra","fica igual","cai à metade","fica dividida por 4"],3,"F ∝ 1/d², então (1/2)² → 1/4."]];
+/* ---------- CENA ---------- */
+let renderer;try{renderer=new THREE.WebGLRenderer({canvas:$('#c'),antialias:true})}catch(e){document.body.innerHTML='<p style="padding:2em">Seu navegador não suporta WebGL, necessário para este jogo.</p>';throw e}
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x050b1f);scene.fog=new THREE.Fog(0x050b1f,70,220);
+const camera=new THREE.PerspectiveCamera(50,1,.1,500);
+function rs(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}addEventListener('resize',rs);rs();
+scene.add(new THREE.AmbientLight(0x8899ff,.75));const sun=new THREE.DirectionalLight(0xffffff,.9);sun.position.set(10,20,10);scene.add(sun);
+{const a=[];for(let i=0;i<1800;i++){const r=90+Math.random()*80,u=Math.random()*6.283,v=Math.acos(2*Math.random()-1);a.push(r*Math.sin(v)*Math.cos(u),r*Math.cos(v),r*Math.sin(v)*Math.sin(u))}
+const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(a,3));scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:1.6,sizeAttenuation:false})))}
+const planet=new THREE.Mesh(new THREE.SphereGeometry(7,32,24),new THREE.MeshStandardMaterial({color:0x6d28d9,roughness:.8}));planet.position.set(-34,10,-45);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(11,.8,2,64),new THREE.MeshStandardMaterial({color:0xc4b5fd}));ring.rotation.x=1.9;planet.add(ring);scene.add(planet);
+const p2=new THREE.Mesh(new THREE.SphereGeometry(3,24,16),new THREE.MeshStandardMaterial({color:0x22d3ee,roughness:.7}));p2.position.set(32,-6,-30);scene.add(p2);
+const ast=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),new THREE.MeshStandardMaterial({color:0x667799}),50);
+{const d=new THREE.Object3D();for(let i=0;i<50;i++){const a=Math.random()*6.283,r=26+Math.random()*14;d.position.set(Math.cos(a)*r,(Math.random()-.5)*6,Math.sin(a)*r);d.scale.setScalar(.3+Math.random()*.8);d.updateMatrix();ast.setMatrixAt(i,d.matrix)}scene.add(ast)}
+/* ---------- TABULEIRO ---------- */
+function tp(i){const a=-.6+i*.46,r=17.5-i*.32+Math.sin(i*1.3)*.5;return new THREE.Vector3(Math.cos(a)*r,Math.sin(i*.55)*1.1+i*.04,Math.sin(a)*r)}
+function label(n){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#fff';x.font='bold 38px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(n,32,34);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true}));s.scale.set(.9,.9,1);return s}
+const tiles=[],board=new THREE.Group();scene.add(board);
+for(let i=0;i<30;i++){const k=T[i],col=TI[k][2],p=tp(i),f=i==29;
+ const m=new THREE.Mesh(new THREE.CylinderGeometry(f?1.7:1.25,f?1.9:1.4,.35,6),new THREE.MeshStandardMaterial({color:0x101a3a,emissive:col,emissiveIntensity:.55,metalness:.4,roughness:.5}));
+ m.position.copy(p);m.userData.i=i;board.add(m);tiles.push(m);const s=label(i+1);s.position.set(p.x,p.y+.6,p.z);board.add(s)}
+{const pts=[];for(let i=0;i<30;i++){const p=tp(i);pts.push(new THREE.Vector3(p.x,p.y+.2,p.z))}board.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x22d3ee})));
+ const f=tp(29),portal=new THREE.Mesh(new THREE.TorusGeometry(1.5,.13,10,40),new THREE.MeshBasicMaterial({color:0xfde68a}));portal.position.set(f.x,f.y+1.9,f.z);board.add(portal);board.userData.portal=portal}
+/* ---------- ROBÔS ---------- */
+function mkRobot(type,hex){
+ const g=new THREE.Group(),inner=new THREE.Group();g.add(inner);g.inner=inner;g.parts={};
+ const m=new THREE.MeshStandardMaterial({color:hex,metalness:.5,roughness:.35}),d=new THREE.MeshStandardMaterial({color:0x1b2540,metalness:.6,roughness:.4}),gl=new THREE.MeshBasicMaterial({color:0xffffff});
+ const add=(geo,mat,x,y,z,par)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);(par||inner).add(o);return o};
+ const B=(w,h,l)=>new THREE.BoxGeometry(w,h,l);
+ if(type==0){add(new THREE.SphereGeometry(.45,16,12),m,0,.95,0);add(new THREE.SphereGeometry(.17,10,8),gl,0,1,.38);
+  [-.55,.55].forEach(x=>{add(new THREE.CylinderGeometry(.14,.2,.5,8),d,x,.8,0);add(new THREE.ConeGeometry(.15,.4,8),new THREE.MeshBasicMaterial({color:0x22d3ee}),x,.4,0).rotation.x=Math.PI})}
+ else if(type==1){add(B(.6,.7,.4),m,0,1.15,0);add(B(.42,.38,.38),d,0,1.75,0);add(B(.3,.08,.05),gl,0,1.78,.2);
+  g.parts.legs=[-.17,.17].map(x=>{const p=new THREE.Group();p.position.set(x,.8,0);inner.add(p);add(B(.2,.7,.22),d,0,-.35,0,p);return p});
+  g.parts.arms=[-.42,.42].map(x=>{const p=new THREE.Group();p.position.set(x,1.4,0);inner.add(p);add(B(.14,.55,.14),m,0,-.27,0,p);return p})}
+ else if(type==2){add(B(1.2,.35,.75),m,0,.55,0);add(B(.6,.3,.5),d,-.1,.85,0);add(B(.1,.12,.5),gl,.6,.58,0);
+  g.parts.wheels=[[-.4,.35],[.4,.35],[-.4,-.35],[.4,-.35]].map(([x,z])=>{const w=add(new THREE.CylinderGeometry(.24,.24,.16,12),d,x,.28,z);w.rotation.x=Math.PI/2;return w})}
+ else{add(new THREE.OctahedronGeometry(.5),m,0,1,0);add(new THREE.SphereGeometry(.14,8,8),gl,0,1,0);
+  g.parts.ring=add(new THREE.TorusGeometry(.8,.05,8,32),new THREE.MeshBasicMaterial({color:0xc4b5fd}),0,1,0);g.parts.ring.rotation.x=Math.PI/2}
+ return g}
+const show=new THREE.Group();show.position.set(0,5,0);scene.add(show);
+for(let i=0;i<4;i++){const r=mkRobot(i,0x60a5fa);r.position.set((i-1.5)*2.6,0,6);show.add(r)}
+/* ---------- ESTADO ---------- */
+let P=[],ci=0,busy=false,won=null,state='menu',tgtIdx=0,cfg=[],mode='over',moving=null;
+let cam={th:.7,ph:1,d:30,tgt:new THREE.Vector3(),auto:true};
+const log_=[];
+function log(t){log_.unshift(t);$('#lg').innerHTML=log_.slice(0,25).map(x=>`<div>• ${x}</div>`).join('')}
+function tween(d,f){return new Promise(r=>{const t0=performance.now();(function s(){const k=Math.min(1,(performance.now()-t0)/d);f(k);k<1?requestAnimationFrame(s):r()})()})}
+let toastT;function toast(t,c){const e=$('#toast');e.textContent=t;e.style.color=c;e.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>e.style.opacity=0,1400)}
+const add=(p,v)=>{p.pts=Math.max(0,p.pts+v)};
+function place(p,pos){const v=tp(pos-1);v.x+=(p.i%2-.5)*.8;v.z+=((p.i>>1)-.5)*.8;v.y+=.2;return v}
+async function hop(p,a,b){const r=p.mesh,t=p.robot,h=[1.2,.5,.1,0][t];r.rotation.y=Math.atan2(b.x-a.x,b.z-a.z);moving=p;
+ await tween(t==2?320:450,k=>{if(t==3){r.scale.setScalar(Math.max(.01,k<.5?1-k*2:(k-.5)*2));r.position.copy(k<.5?a:b)}else{r.position.lerpVectors(a,b,k);r.position.y+=Math.sin(k*Math.PI)*h}
+  const s=Math.sin(k*Math.PI*2)*.7,q=r.parts;if(q.legs){q.legs[0].rotation.x=s;q.legs[1].rotation.x=-s;q.arms[0].rotation.x=-s;q.arms[1].rotation.x=s}if(q.wheels)q.wheels.forEach(w=>w.rotation.y=k*12);if(t==2)r.inner.rotation.z=-.1*Math.sin(k*Math.PI)});
+ r.scale.setScalar(1);r.position.copy(b);const q=r.parts;if(q.legs){q.legs.concat(q.arms).forEach(x=>x.rotation.x=0)}r.inner.rotation.z=0;moving=null}
+async function moveTo(p,t){t=Math.max(1,Math.min(30,t));while(p.pos!=t&&!won){const n=p.pos+Math.sign(t-p.pos);await hop(p,place(p,p.pos),place(p,n));p.pos=n}hud();if(p.pos==30&&!won)win(p)}
+/* ---------- PERGUNTAS ---------- */
+function ask(p,k){return new Promise(res=>{const[q,o,a,e]=QS[Math.floor(Math.random()*QS.length)];const ord=o.map((t,i)=>[t,i]).sort(()=>Math.random()-.5);
+ const m=$('#modal');m.innerHTML=`<div class="box"><span class="tag" style="background:#${TI[k][2].toString(16).padStart(6,'0')}">${TI[k][0]}</span><h3>${p.name}</h3><p>${q}</p><div id="opts"></div></div>`;m.style.display='flex';
+ ord.forEach(([t,i])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{const bs=[...$('#opts').children];bs.forEach(x=>x.disabled=true);const ok=i==a;b.style.background=ok?'#16a34a':'#dc2626';bs[ord.findIndex(x=>x[1]==a)].style.background='#16a34a';
+  $('#opts').insertAdjacentHTML('afterend',`<p class="exp">${ok?'Correto! ':'Errado. '}${e}</p><button class="big" id="ok" style="text-align:center">Continuar</button>`);$('#ok').onclick=()=>{m.style.display='none';res(ok)}};$('#opts').appendChild(b)})})}
+async function resolve(p){const k=T[p.pos-1];
+ if('BYP'.includes(k)){const base={B:100,Y:120,P:180}[k],pen={B:25,Y:25,P:50}[k];
+  if(await ask(p,k)){p.combo++;const v=base+Math.min(p.combo-1,5)*10;add(p,v);toast(`+${v} pts`,'#22c55e');log(`${p.name} acertou: +${v} (combo ${p.combo})`);
+   if(k=='Y'){const c=CARDS[Math.floor(Math.random()*4)];p.cards.push(c);log(`${p.name} ganhou: ${c.n}`)}}
+  else{p.combo=0;add(p,-pen);toast(`−${pen} pts`,'#ef4444');log(`${p.name} errou: −${pen} e recua 1`);await moveTo(p,p.pos-1)}}
+ else if(k=='G'){add(p,60);log(`Impulso! ${p.name} avança 2 (+60)`);toast('IMPULSO +2','#34d399');await moveTo(p,p.pos+2)}
+ else if(k=='R'){if(p.shield){p.shield=false;log(`O escudo de ${p.name} bloqueou a falha`);toast('ESCUDO!','#22d3ee')}
+  else if(p.pos%2){log(`Falha! ${p.name} recua 2`);toast('FALHA: −2 casas','#ef4444');await moveTo(p,p.pos-2)}
+  else{p.skip++;log(`Falha! ${p.name} perde a próxima rodada`);toast('PERDE A VEZ','#ef4444')}}}
+/* ---------- TURNOS ---------- */
+function next(){ci=(ci+1)%P.length;while(P[ci].skip>0){P[ci].skip--;log(`${P[ci].name} perdeu a rodada`);ci=(ci+1)%P.length}tgtIdx=0}
+async function roll(){if(busy||won)return;busy=true;const p=P[ci];ctl();const n=1+Math.floor(Math.random()*6);
+ await tween(700,k=>{$('#dice').textContent=k<1?1+Math.floor(Math.random()*6):n});$('#dice').textContent=n;log(`${p.name} rolou ${n}`);
+ await moveTo(p,p.pos+n);if(!won)await resolve(p);if(!won){next();busy=false;hud()}}
+async function useCard(i){if(busy||won)return;busy=true;const p=P[ci],c=p.cards.splice(i,1)[0];ctl();log(`${p.name} usou ${c.n}`);
+ if(c.n[0]=='E'){p.shield=true;toast('ESCUDO ATIVO','#22d3ee')}
+ else if(c.n[1]=='r'){add(p,70);toast('PROPULSÃO +2','#34d399');await moveTo(p,p.pos+2)}
+ else if(c.n[0]=='S'){add(p,140);toast('+140 pts','#facc15')}
+ else{add(p,90);toast('SALTO DE DOBRA +3','#a855f7');await moveTo(p,p.pos+3)}
+ if(!won){busy=false;hud()}}
+async function sab(k){if(busy||won)return;const p=P[ci],others=P.filter(x=>x!==p),t=others[tgtIdx],[cost,nm]=SAB[k];if(p.pts<cost)return;busy=true;p.pts-=cost;ctl();log(`${p.name} usou ${nm} em ${t.name} (−${cost})`);
+ if(t.shield){t.shield=false;toast('BLOQUEADO PELO ESCUDO','#22d3ee');log(`O escudo de ${t.name} bloqueou a sabotagem`)}
+ else{toast(nm.toUpperCase(),'#f97316');if(k==1){t.skip++}else await moveTo(t,t.pos-(k==0?1:3))}
+ if(!won){busy=false;hud()}}
+function win(p){won=p;hud();const r=[...P].sort((a,b)=>b.pos-a.pos||b.pts-a.pts);
+ setTimeout(()=>{const m=$('#modal');m.innerHTML=`<div class="box" style="text-align:center"><h2>PARABÉNS, EXPLORADOR!</h2><h1 style="font-size:2rem;color:#${p.hex.slice(1)}">${p.name}</h1><p>chegou à Estação Final com ${p.pts} pontos!</p>${r.map((x,i)=>`<p>${i+1}º ${x.name}: casa ${x.pos}, ${x.pts} pts</p>`).join('')}<button class="big" id="again" style="text-align:center">JOGAR NOVAMENTE</button><button id="tomenu" style="text-align:center">Voltar ao menu</button></div>`;m.style.display='flex';
+  $('#again').onclick=()=>{m.style.display='none';toSetup()};$('#tomenu').onclick=()=>{m.style.display='none';toMenu()}},1800)}
+/* ---------- HUD ---------- */
+function hud(){$('#pl').innerHTML=P.map((p,i)=>`<div class="${i==ci?'cur':''}" style="border-color:${p.hex}"><b>${p.name}</b> · casa ${p.pos}<br>${p.pts} pts · combo ${p.combo}${p.shield?' · 🛡':''}${p.skip?' · perde vez':''}</div>`).join('');ctl()}
+function ctl(){const p=P[ci];if(!p)return;const o=P.filter(x=>x!==p);
+ $('#bar').innerHTML=`<b style="color:${p.hex}">${p.name}</b><div id="dice">${$('#dice')?$('#dice').textContent:'?'}</div><button class="big" id="bRoll" ${busy?'disabled':''}>ROLAR DADO</button>
+ <span>${p.cards.length?p.cards.map((c,i)=>`<button class="cd" data-c="${i}" title="${c.d}" ${busy?'disabled':''}>${c.n}</button>`).join(' '):'<small>Sem cartas</small>'}</span>
+ <span><select id="tg">${o.map((x,i)=>`<option value="${i}" ${i==tgtIdx?'selected':''}>${x.name}</option>`).join('')}</select> ${SAB.map((s,i)=>`<button data-s="${i}" title="${s[2]}" ${busy||p.pts<s[0]?'disabled':''}>${s[1]} (${s[0]})</button>`).join(' ')}</span>`;
+ $('#bRoll').onclick=roll;document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>useCard(+b.dataset.c));document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>sab(+b.dataset.s));$('#tg').onchange=e=>tgtIdx=+e.target.value}
+/* ---------- TELAS ---------- */
+function scr(id){['menu','setup'].forEach(s=>$('#'+s).style.display=s==id?'flex':'none');$('#hud').style.display=id=='hud'?'block':'none'}
+function clearP(){P.forEach(p=>scene.remove(p.mesh));P=[];won=null;busy=false}
+function toMenu(){clearP();state='menu';show.visible=true;cam.auto=true;cam.d=42;mode='over';scr('menu')}
+function toSetup(){clearP();state='setup';show.visible=true;if(!cfg.length)setCount(2);scr('setup');drawSetup()}
+function setCount(n){cfg=Array.from({length:n},(_,i)=>cfg[i]||{name:'Jogador '+(i+1),color:i,robot:i});cfg.length=n;const used=new Set();cfg.forEach((c,i)=>{if(used.has(c.color)){c.color=[...COLORS.keys()].find(k=>!used.has(k))}used.add(c.color)})}
+function drawSetup(){$('#cnt').innerHTML=[2,3,4].map(n=>`<button class="${cfg.length==n?'on':''}" data-n="${n}">${n} jogadores</button>`).join(' ');
+ document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{setCount(+b.dataset.n);drawSetup()});
+ $('#rows').innerHTML=cfg.map((c,i)=>`<div class="row glass"><input value="${c.name}" maxlength="12" data-i="${i}">${COLORS.map((h,k)=>`<button class="sw ${c.color==k?'on':''}" style="background:${h}" data-k="${i},${k}" ${cfg.some((x,j)=>j!=i&&x.color==k)?'disabled':''}></button>`).join('')}<span>${ROB.map((r,k)=>`<button class="rb ${c.robot==k?'on':''}" data-r="${i},${k}" title="${r[1]}">${r[0]}</button>`).join('')}</span></div>`).join('');
+ document.querySelectorAll('#rows input').forEach(e=>e.oninput=()=>cfg[+e.dataset.i].name=e.value);
+ document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const[i,k]=b.dataset.k.split(',');cfg[i].color=+k;drawSetup()});
+ document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const[i,k]=b.dataset.r.split(',');cfg[i].robot=+k;drawSetup()})}
+function start(){clearP();log_.length=0;$('#lg').innerHTML='';
+ P=cfg.map((c,i)=>{const hex=COLORS[c.color],mesh=mkRobot(c.robot,new THREE.Color(hex).getHex());scene.add(mesh);return{i,name:(c.name||'Jogador '+(i+1)).trim(),hex,robot:c.robot,mesh,pos:1,pts:0,combo:0,cards:[],skip:0,shield:false}});
+ P.forEach(p=>p.mesh.position.copy(place(p,1)));ci=0;tgtIdx=0;busy=false;won=null;state='play';show.visible=false;cam.auto=false;cam.d=38;mode='over';scr('hud');log('A expedição começou!');hud()}
+function info(t){$('#infob').innerHTML=t+'<button class="big" style="text-align:center" onclick="$(\'#info\').style.display=\'none\'">Entendi</button>';$('#info').style.display='flex'}
+$('#bPlay').onclick=toSetup;$('#bBack').onclick=toMenu;$('#bGo').onclick=start;
+$('#bHow').onclick=()=>info(`<h3>Como jogar</h3><p><b>Objetivo:</b> ser o primeiro a chegar à casa 30 (Estação Final).</p><p><b>Turno:</b> use uma carta ou sabotagem (opcional), depois role o dado. O robô anda e a casa ativa o evento.</p><p><b>Casas:</b> azul = pergunta; amarela = experimento (+carta); verde = avança 2; vermelha = ímpar recua 2, par perde a rodada; roxa = desafio especial.</p><p><b>Combo:</b> acertos seguidos dão bônus de até +50.</p><p><b>Cartas:</b> Escudo (bloqueia falha/sabotagem), Propulsão Extra (+2 casas), Supercarga (+140 pts), Salto de Dobra (+3 casas).</p><p><b>Sabotagem:</b> gaste pontos no seu turno: 150 = adversário volta 1; 200 = perde a rodada; 300 = volta 3.</p>`);
+$('#bAbout').onclick=()=>info(`<h3>Física Quest 3D — A Jornada pelo Universo</h3><p>Um jogo educativo que transforma Física do Ensino Médio em desafios, estratégia e competição.</p><p>Conteúdos: cinemática (MRU, MRUV), Leis de Newton, gravitação e energia. ${QS.length} desafios.</p>`);
+$('#cOv').onclick=()=>{mode='over'};$('#cFo').onclick=()=>{mode='follow'};$('#cIn').onclick=()=>cam.d=Math.max(10,cam.d-4);$('#cOu').onclick=()=>cam.d=Math.min(60,cam.d+4);$('#cMe').onclick=()=>{if(confirm('Voltar ao menu? A partida atual será perdida.'))toMenu()};
+/* ---------- CÂMERA, SCANNER ---------- */
+let drag=null;const cv=$('#c');
+cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cam.auto=false};addEventListener('pointerup',()=>drag=null);
+addEventListener('pointermove',e=>{if(drag){cam.th-=(e.clientX-drag[0])*.006;cam.ph=Math.max(.3,Math.min(1.35,cam.ph-(e.clientY-drag[1])*.005));drag=[e.clientX,e.clientY]}});
+cv.addEventListener('wheel',e=>{cam.d=Math.max(10,Math.min(60,cam.d+e.deltaY*.02))},{passive:true});
+const ray=new THREE.Raycaster(),mv=new THREE.Vector2();
+cv.addEventListener('pointermove',e=>{mv.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(mv,camera);const h=ray.intersectObjects(tiles)[0],t=$('#tip');
+ if(!h||state!='play'){t.style.display='none';return}const i=h.object.userData.i,k=T[i],who=P.filter(p=>p.pos==i+1).map(p=>p.name).join(', ');
+ t.innerHTML=`<b>Casa ${i+1}: ${TI[k][0]}</b><br>${TI[k][1]}${who?'<br>Aqui: '+who:''}`;t.style.display='block';t.style.left=Math.min(e.clientX+14,innerWidth-230)+'px';t.style.top=(e.clientY+14)+'px'});
+/* ---------- LOOP ---------- */
+let last=performance.now();
+function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1e3);last=t;const s=t/1e3;
+ planet.rotation.y+=dt*.05;ast.rotation.y+=dt*.02;board.userData.portal.rotation.z+=dt;
+ const rob=r=>{if(r.parts.ring)r.parts.ring.rotation.z+=dt*2;const ty=r.type;};
+ show.children.forEach((r,i)=>{r.rotation.y+=dt*.8;r.position.y=Math.sin(s*2+i)*.15;if(r.parts.ring)r.parts.ring.rotation.z+=dt*2});
+ P.forEach((p,i)=>{const r=p.mesh;if(moving!==p){r.inner.position.y=(p.robot==0||p.robot==3)?Math.sin(s*2.5+i)*.1:0;if(r.parts.ring)r.parts.ring.rotation.z+=dt*2}else if(r.parts.ring)r.parts.ring.rotation.z+=dt*6});
+ if(won){const b=place(won,won.pos);won.mesh.position.y=b.y+Math.abs(Math.sin(s*5))*.9;won.mesh.rotation.y+=dt*3}
+ if(cam.auto)cam.th+=dt*.12;
+ const goal=(mode=='follow'&&P[ci])?P[ci].mesh.position:new THREE.Vector3(0,state=='play'?0:2,0);
+ cam.tgt.lerp(goal,.06);const d=mode=='follow'?Math.min(cam.d,14):cam.d;
+ camera.position.set(cam.tgt.x+d*Math.sin(cam.ph)*Math.sin(cam.th),cam.tgt.y+d*Math.cos(cam.ph),cam.tgt.z+d*Math.sin(cam.ph)*Math.cos(cam.th));camera.lookAt(cam.tgt);
+ renderer.render(scene,camera)}
+toMenu();requestAnimationFrame(loop);
+</script>
+<script>
+/* ===== REVISÃO VISUAL ===== */
+$('#setup').insertAdjacentHTML('beforebegin','<div id="fl"></div>');
+function flash(c){const f=$('#fl');f.style.background=`radial-gradient(circle,transparent 45%,${c}66)`;f.style.opacity=1;setTimeout(()=>f.style.opacity=0,180)}
+{const _t=toast;toast=(t,c)=>{_t(t,c);flash(c)}}
+{const _r=roll;roll=function(){if(busy||won)return;const r=_r();requestAnimationFrame(()=>{const d=$('#dice');d&&d.classList.add('rolling')});return r}}
+/* tabuleiro: camadas, detalhes por tipo, partida, estação, núcleo central */
+const deco=[],sats=[];
+tiles.forEach((m,i)=>{const k=T[i],col=TI[k][2],p=m.position,sd=i==29?6:i==0?8:5+(i*7)%4,sc=i==29?1.4:i==0?1.15:.8+((i*5)%4)*.1;
+ if(i<29){m.geometry.dispose();m.geometry=new THREE.CylinderGeometry(1.25*sc,1.4*sc,.35,sd);m.rotation.y=i}
+ const base=new THREE.Mesh(new THREE.CylinderGeometry(1.5*sc,.9*sc,.45,sd),new THREE.MeshStandardMaterial({color:0x0a1030,metalness:.7,roughness:.4}));base.position.set(p.x,p.y-.35,p.z);board.add(base);
+ const em=new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.9});let o;
+ if(k=='B'){o=new THREE.Mesh(new THREE.TorusGeometry(.5,.05,6,20),em);o.rotation.x=Math.PI/2;o.position.set(p.x,p.y+.22,p.z)}
+ else if(k=='Y'){o=new THREE.Mesh(new THREE.CylinderGeometry(.1,.22,.5,8),em);o.position.set(p.x+.75,p.y+.4,p.z)}
+ else if(k=='G'){o=new THREE.Mesh(new THREE.ConeGeometry(.28,.8,4),em);o.position.set(p.x+.75,p.y+.5,p.z)}
+ else if(k=='R'){o=new THREE.Mesh(new THREE.TetrahedronGeometry(.3),em);o.position.set(p.x+.75,p.y+.5,p.z)}
+ else if(k=='P'){o=new THREE.Mesh(new THREE.OctahedronGeometry(.32),em);o.position.set(p.x+.75,p.y+.55,p.z)}
+ if(o){board.add(o);deco.push([o,k])}});
+{const s=tp(0),mt=new THREE.MeshStandardMaterial({color:0xe5e7eb,metalness:.6,roughness:.3});const rk=new THREE.Group();
+ {const a=new THREE.Mesh(new THREE.CylinderGeometry(.22,.28,1.2,10),mt);a.position.set(0,.6,0);rk.add(a);const b=new THREE.Mesh(new THREE.ConeGeometry(.22,.5,10),new THREE.MeshStandardMaterial({color:0xef4444}));b.position.set(0,1.45,0);rk.add(b)}
+ for(let a=0;a<3;a++){const f=new THREE.Mesh(new THREE.BoxGeometry(.05,.4,.3),new THREE.MeshStandardMaterial({color:0xef4444}));f.position.set(Math.cos(a*2.09)*.3,.25,Math.sin(a*2.09)*.3);f.rotation.y=-a*2.09;rk.add(f)}
+ rk.position.set(s.x-.9,s.y+.2,s.z+.3);board.add(rk);
+ const e=tp(29),tw=new THREE.Mesh(new THREE.CylinderGeometry(.18,.3,2.6,8),mt);tw.position.set(e.x+1.2,e.y+1.5,e.z);board.add(tw);
+ const dk=new THREE.Mesh(new THREE.TorusGeometry(.7,.09,8,24),new THREE.MeshBasicMaterial({color:0xfde68a}));dk.position.set(e.x+1.2,e.y+2.4,e.z);dk.rotation.x=Math.PI/2;board.add(dk);deco.push([dk,'D'])}
+const core=new THREE.Group();core.position.set(0,1.5,0);core.scale.setScalar(1.3);scene.add(core);core.add(new THREE.Mesh(new THREE.IcosahedronGeometry(2.6,1),new THREE.MeshBasicMaterial({color:0x7c3aed,wireframe:true})));
+core.add(new THREE.Mesh(new THREE.SphereGeometry(1.7,24,16),new THREE.MeshBasicMaterial({color:0x22d3ee})));
+const cr=[1,2].map(n=>{const r=new THREE.Mesh(new THREE.TorusGeometry(2.4+n*.7,.06,8,48),new THREE.MeshBasicMaterial({color:n==1?0xa855f7:0xfacc15}));core.add(r);return r});
+for(let i=0;i<3;i++){const g=new THREE.Group();g.add(new THREE.Mesh(new THREE.BoxGeometry(.5,.35,.35),new THREE.MeshStandardMaterial({color:0xcbd5e1})));[-.6,.6].forEach(x=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.7,.03,.4),new THREE.MeshStandardMaterial({color:0x2563eb,emissive:0x1d4ed8}));m.position.set(x,0,0);g.add(m)});scene.add(g);sats.push(g)}
+/* previews 3D do hangar */
+const pvScene=new THREE.Scene();pvScene.background=new THREE.Color(0x0a1433);
+const pvCam=new THREE.PerspectiveCamera(35,1,.1,50);pvCam.position.set(0,1.7,5.4);pvCam.lookAt(0,1,0);
+pvScene.add(new THREE.AmbientLight(0xaabbff,.9));{const l=new THREE.DirectionalLight(0xffffff,1);l.position.set(3,5,4);pvScene.add(l)}
+const pvPad=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.5,.2,24),new THREE.MeshStandardMaterial({color:0x101a3a,emissive:0x2563eb,emissiveIntensity:.6}));pvPad.position.y=-.1;pvScene.add(pvPad);
+const pvRing=new THREE.Mesh(new THREE.TorusGeometry(1.4,.05,8,40),new THREE.MeshBasicMaterial({color:0xffffff}));pvRing.rotation.x=Math.PI/2;pvScene.add(pvRing);
+let pvR={};
+function pvSync(){cfg.forEach((c,i)=>{const col=COLORS[c.color],o=pvR[i];if(!o||o.type!=c.robot||o.col!=col)pvR[i]={g:mkRobot(c.robot,new THREE.Color(col).getHex()),type:c.robot,col,t:performance.now()}})}
+function idle(r,ty,s){r.inner.position.y=(ty==0||ty==3)?Math.sin(s*2.5)*.12:0;const q=r.parts,w=Math.sin(s*2);if(q.ring)q.ring.rotation.z=s*2;if(q.legs){q.legs[0].rotation.x=w*.15;q.legs[1].rotation.x=-w*.15;q.arms[0].rotation.x=w*.2;q.arms[1].rotation.x=-w*.2;r.inner.rotation.z=Math.sin(s)*.04}if(q.wheels)q.wheels.forEach(x=>x.rotation.y=s*3)}
+function drawSetup(){$('#cnt').innerHTML=[2,3,4].map(n=>`<button class="${cfg.length==n?'on':''}" data-n="${n}">${n} jogadores</button>`).join(' ');
+ document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{setCount(+b.dataset.n);drawSetup()});
+ $('#rows').innerHTML=cfg.map((c,i)=>`<div class="pcard" style="--c:${COLORS[c.color]}"><div class="pv" data-i="${i}"></div><div class="pinfo"><input value="${c.name}" maxlength="12" data-i="${i}"><div>${COLORS.map((h,k)=>`<button class="sw ${c.color==k?'on':''}" style="background:${h}" data-k="${i},${k}" ${cfg.some((x,j)=>j!=i&&x.color==k)?'disabled':''}></button>`).join('')}</div><div>${ROB.map((r,k)=>`<button class="rb ${c.robot==k?'on':''}" data-r="${i},${k}">${r[0]}</button>`).join('')}</div><small><b style="color:${COLORS[c.color]}">${ROB[c.robot][0]}</b>: ${ROB[c.robot][1]}</small></div></div>`).join('');
+ document.querySelectorAll('#rows input').forEach(e=>e.oninput=()=>cfg[+e.dataset.i].name=e.value);
+ document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const[i,k]=b.dataset.k.split(',');cfg[i].color=+k;drawSetup()});
+ document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const[i,k]=b.dataset.r.split(',');cfg[i].robot=+k;drawSetup()});pvSync()}
+/* movimento com personalidade */
+const qp=new THREE.Mesh(new THREE.TorusGeometry(.8,.06,8,32),new THREE.MeshBasicMaterial({color:0xc4b5fd}));qp.visible=false;scene.add(qp);
+async function hop(p,a,b){const r=p.mesh,t=p.robot,h=[1.2,.5,.1,0][t];r.rotation.y=Math.atan2(b.x-a.x,b.z-a.z);moving=p;if(t==3)qp.visible=true;
+ await tween(t==2?700:900,k=>{const q=r.parts,s=Math.sin(k*Math.PI*2)*.7,pk=Math.sin(k*Math.PI);
+  if(t==3){r.scale.setScalar(Math.max(.01,k<.5?1-k*2:(k-.5)*2));r.position.copy(k<.5?a:b);qp.position.copy(k<.5?a:b);qp.position.y+=.9;qp.scale.setScalar(Math.abs(Math.sin(k*Math.PI*2))*1.4+.05);qp.rotation.z=k*9}
+  else{r.position.lerpVectors(a,b,k);r.position.y+=pk*h}
+  if(t==0)r.inner.rotation.x=.35*pk;if(t==2){r.inner.rotation.x=-.12*(1-k);r.inner.position.y=Math.sin(k*40)*.03}
+  if(q.legs){q.legs[0].rotation.x=s;q.legs[1].rotation.x=-s;q.arms[0].rotation.x=-s;q.arms[1].rotation.x=s;r.inner.rotation.z=.08*Math.sin(k*Math.PI*4)}
+  if(q.wheels)q.wheels.forEach(w=>w.rotation.y=k*14)});
+ qp.visible=false;r.scale.setScalar(1);r.position.copy(b);const q=r.parts;if(q.legs)q.legs.concat(q.arms).forEach(x=>x.rotation.x=0);r.inner.rotation.set(0,0,0);moving=null}
+/* cartas visuais, HUD e sabotagem */
+const IC=['<path d="M12 2 4 5v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V5z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v10M8 11h8" stroke="currentColor" stroke-width="1.4"/>','<path d="M12 2c3 3 4 7 3 11H9c-1-4 0-8 3-11z" fill="currentColor"/><path d="M9 13l-3 4 3-1zm6 0 3 4-3-1zM10 17h4l-2 5z" fill="currentColor" opacity=".7"/>','<circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="3 3"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" stroke-width="1.6"/>','<ellipse cx="12" cy="12" rx="9" ry="4" fill="none" stroke="currentColor" stroke-width="1.6"/><ellipse cx="12" cy="12" rx="5" ry="9" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(40 12 12)"/>'];
+const CCOL=['#22d3ee','#34d399','#facc15','#a855f7'];
+function ctl(){const p=P[ci];if(!p)return;const o=P.filter(x=>x!==p),t=o[tgtIdx]||o[0],fresh=p.cards.length>(p.nc||0);
+ if(fresh){const c=p.cards[p.cards.length-1];setTimeout(()=>toast('NOVA CARTA: '+c.n,CCOL[CARDS.indexOf(c)]))}p.nc=p.cards.length;
+ $('#bar').innerHTML=`<div class="me"><div><b style="color:${p.hex}">${p.name}</b><br><small>${p.pts} pts · combo ${p.combo}${p.shield?' · escudo ativo':''}</small></div>${p.cards.length?p.cards.map((c,i)=>{const k=CARDS.indexOf(c);return`<button class="card ${fresh&&i==p.cards.length-1?'new':''}" style="--c:${CCOL[k]}" data-c="${i}" ${busy?'disabled':''}><svg viewBox="0 0 24 24">${IC[k]}</svg><b>${c.n}</b><small>${c.d}</small></button>`}).join(''):'<small>Sem cartas. Acerte um experimento (casa amarela).</small>'}</div>
+ <div class="mid"><div id="dice">${$('#dice')?$('#dice').textContent:'?'}</div><button class="big" id="bRoll" ${busy?'disabled':''}>ROLAR DADO</button></div>
+ <div class="sabs"><div style="width:100%;text-align:right"><small>Alvo da sabotagem:</small> <select id="tg">${o.map((x,i)=>`<option value="${i}" ${i==tgtIdx?'selected':''}>${x.name}</option>`).join('')}</select></div>${SAB.map((s,i)=>`<button class="sabc" data-s="${i}" ${busy||p.pts<s[0]?'disabled':''}><b>${s[1]}</b><span>${s[0]} pts</span><small>${p.pts<s[0]?'faltam '+(s[0]-p.pts)+' pts':t.name+' '+s[2]}</small></button>`).join('')}</div>`;
+ $('#bRoll').onclick=roll;document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>useCard(+b.dataset.c));document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>sab(+b.dataset.s));$('#tg').onchange=e=>{tgtIdx=+e.target.value;ctl()}}
+async function useCard(i){if(busy||won)return;busy=true;const p=P[ci],c=p.cards.splice(i,1)[0],k=CARDS.indexOf(c);ctl();log(`${p.name} usou ${c.n}`);
+ if(k==0){p.shield=true;toast('ESCUDO ATIVO','#22d3ee')}else if(k==1){add(p,70);toast('PROPULSÃO +2','#34d399');await moveTo(p,p.pos+2)}else if(k==2){add(p,140);toast('+140 pts','#facc15')}else{add(p,90);toast('SALTO DE DOBRA +3','#a855f7');await moveTo(p,p.pos+3)}
+ if(!won){busy=false;hud()}}
+/* telas Como Jogar e Sobre */
+function info2(h){$('#infob').className='box wide';$('#infob').innerHTML=h+'<button class="big" onclick="$(\'#info\').style.display=\'none\'">Entendi</button>';$('#info').style.display='flex'}
+const st=(n,t,c,d)=>`<div class="st" style="--c:${c}"><i>${n}</i><div><b>${t}</b><p>${d}</p></div></div>`;
+$('#bHow').onclick=()=>info2(`<h2 style="margin:0">COMO JOGAR</h2><div class="grid">
+${st(1,'Preparando a expedição','#3b82f6','Escolha de 2 a 4 jogadores, nomes e cores únicas no hangar.')}
+${st(2,'Escolhendo seu robô','#22d3ee','Voador, Andante, Rover ou Teleporte: cada um se move de um jeito.')}
+${st(3,'Como funciona o dado','#facc15','Role de 1 a 6. O robô anda casa a casa e para na casa 30 se passar dela.')}
+${st(4,'Conhecendo as casas','#a855f7','Cada cor ativa um evento ao chegar. Passe o mouse na casa para inspecionar.')}
+${st(5,'Cartas Cósmicas','#34d399','Ganhe cartas acertando experimentos. Use antes de rolar o dado.')}
+${st(6,'Sabotando adversários','#ef4444','Gaste pontos no seu turno: 150 volta 1, 200 perde a rodada, 300 volta 3.')}
+${st(7,'Como vencer','#fde68a','Seja o primeiro a chegar na Estação Final (casa 30). Pontos servem de recurso.')}</div>
+<div class="leg">${['B','Y','G','R','P'].map(k=>`<span><i class="hx" style="background:#${TI[k][2].toString(16).padStart(6,'0')}"></i>${TI[k][0]}: ${TI[k][1]}</span>`).join('')}</div>
+<p><small>Combo: acertos seguidos dão até +50 de bônus. Escudo bloqueia a próxima falha ou sabotagem.</small></p>`);
+$('#bAbout').onclick=()=>info2(`<h2 style="margin:0">SOBRE O JOGO</h2><p>Um jogo educativo que transforma Física do Ensino Médio em desafios, estratégia e competição espacial.</p>
+<div class="grid"><div class="num" style="--c:#22d3ee"><b>30</b>casas no tabuleiro</div><div class="num" style="--c:#a855f7"><b>4</b>robôs com movimentos próprios</div><div class="num" style="--c:#facc15"><b>${QS.length}</b>desafios de Física</div></div>
+<p>${['MRU','MRUV','Velocidade média','Aceleração','Leis de Newton','Gravitação','Energia cinética','Energia potencial'].map(x=>`<span class="chip">${x}</span>`).join('')}</p>
+<div class="grid">${st('+','Estratégia','#34d399','Cartas, escudos e sabotagens mudam a corrida.')}${st('+','Aprendizado','#3b82f6','Cada resposta traz uma explicação curta.')}${st('+','Partida local','#f97316','2 a 4 jogadores na mesma tela.')}</div>`);
+{const old=board.children.find(c=>c.type=='Line');if(old)old.visible=false;const pts=[];for(let i=0;i<30;i++){const p=tp(i);pts.push(new THREE.Vector3(p.x,p.y+.2,p.z))}
+ board.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(new THREE.CatmullRomCurve3(pts).getPoints(300)),new THREE.LineBasicMaterial({color:0x22d3ee,transparent:true,opacity:.55})))}
+show.position.y=7.5;
+$('#cMe').onclick=()=>{const m=$('#modal');m.innerHTML='<div class="box" style="text-align:center"><h3>Voltar ao menu principal?</h3><p>A partida atual será encerrada.</p><button class="big" id="yes" style="text-align:center">ENCERRAR PARTIDA</button><button id="no" style="text-align:center">Continuar jogando</button></div>';m.style.display='flex';
+ $('#no').onclick=()=>m.style.display='none';$('#yes').onclick=()=>{m.style.display='none';toMenu()}};
+{const _a=ask;ask=function(p,k){return P.includes(p)?_a(p,k):new Promise(()=>{})}}
+{const _m=moveTo;moveTo=async function(p,t){if(P.includes(p))await _m(p,t)}}
+/* loop revisado */
+let last2=performance.now();
+function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last2)/1e3);last2=t;const s=t/1e3;
+ planet.rotation.y+=dt*.05;ast.rotation.y+=dt*.02;board.userData.portal.rotation.z+=dt;
+ deco.forEach(([o,k],i)=>{if(k=='P'||k=='R'||k=='D')o.rotation.y+=dt*2;if(k=='G')o.position.y+=Math.sin(s*3+i)*.003;if(k=='B'||k=='Y')o.rotation.z+=dt});
+ core.rotation.y+=dt*.4;cr[0].rotation.x=s;cr[1].rotation.y=s*.7;core.scale.setScalar(1.3+Math.sin(s*2)*.05);
+ sats.forEach((g,i)=>{const a=s*.5+i*2.09;g.position.set(Math.cos(a)*6.2,4+Math.sin(a*2),Math.sin(a)*6.2);g.rotation.y=-a});
+ show.children.forEach((r,i)=>{r.rotation.y+=dt*.8;r.position.y=Math.sin(s*2+i)*.15;if(r.parts.ring)r.parts.ring.rotation.z+=dt*2});
+ P.forEach((p,i)=>{if(moving!==p&&!won)idle(p.mesh,p.robot,s+i)});
+ if(won){const b=place(won,won.pos),r=won.mesh;r.position.y=b.y+Math.abs(Math.sin(s*5))*.9;r.rotation.y+=dt*3;if(r.parts.legs){r.parts.arms[0].rotation.x=r.parts.arms[1].rotation.x=Math.PI}}
+ if(cam.auto)cam.th+=dt*.12;
+ const goal=(mode=='follow'&&P[ci])?P[ci].mesh.position:new THREE.Vector3(0,state=='play'?-1:2,0);
+ cam.tgt.lerp(goal,.06);const d=mode=='follow'?Math.min(cam.d,14):cam.d;
+ camera.position.set(cam.tgt.x+d*Math.sin(cam.ph)*Math.sin(cam.th),cam.tgt.y+d*Math.cos(cam.ph),cam.tgt.z+d*Math.sin(cam.ph)*Math.cos(cam.th));camera.lookAt(cam.tgt);
+ renderer.render(scene,camera);
+ if(state=='setup'){renderer.setScissorTest(true);document.querySelectorAll('.pv').forEach(el=>{const r=el.getBoundingClientRect(),o=pvR[+el.dataset.i];if(!o||r.bottom<0||r.top>innerHeight||!r.width)return;
+  const u=Math.min(1,(performance.now()-o.t)/500),k=1+2.7*Math.pow(u-1,3)+1.7*Math.pow(u-1,2);o.g.scale.setScalar(Math.max(.01,k));o.g.rotation.y=s*.9;idle(o.g,o.type,s);
+  const c=new THREE.Color(o.col);pvRing.material.color.copy(c);pvPad.material.emissive.copy(c);pvRing.scale.setScalar(1+Math.sin(s*4)*.04);
+  renderer.setViewport(r.left,innerHeight-r.bottom,r.width,r.height);renderer.setScissor(r.left,innerHeight-r.bottom,r.width,r.height);pvCam.aspect=r.width/r.height;pvCam.updateProjectionMatrix();
+  pvScene.add(o.g);renderer.render(pvScene,pvCam);pvScene.remove(o.g)});renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight)}}
+</script></body></html>
